@@ -33,7 +33,7 @@ from . import (
 )
 
 # Select value standing for "no personal choice, use the system default".
-SYSTEM_DEFAULT = "__system_default__"
+SYSTEM_DEFAULT = "system_default"
 
 
 def _option(panel: Any) -> SelectOptionDict:

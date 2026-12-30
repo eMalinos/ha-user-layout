@@ -36,7 +36,7 @@
   "selector": {
     "default_panel": {
       "options": {
-        "__system_default__": "Systémový výchozí"
+        "system_default": "Systémový výchozí"
       }
     }
   },
