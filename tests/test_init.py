@@ -25,9 +25,10 @@ async def entry(hass: HomeAssistant) -> MockConfigEntry:
 
 
 @pytest.fixture
-async def tablet(hass: HomeAssistant, hass_storage):
+async def tablet(hass: HomeAssistant, hass_storage, hass_owner_user):
     """A non-admin user whose frontend data already holds foreign keys."""
-    user = await hass.auth.async_create_user("Tablet")
+    user = await hass.auth.async_create_user("Tablet", group_ids=["system-users"])
+    assert not user.is_admin
     hass_storage[f"frontend.user_data_{user.id}"] = {
         "version": 1,
         "key": f"frontend.user_data_{user.id}",
@@ -163,3 +164,65 @@ async def test_unload_removes_services(hass, entry):
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert not hass.services.has_service(DOMAIN, "set")
     assert not hass.services.has_service(DOMAIN, "get")
+
+
+async def _layout_form(hass, entry, user_id):
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    return await hass.config_entries.options.async_configure(
+        result["flow_id"], {"user_id": user_id}
+    )
+
+
+def _options(result, field):
+    for key, selector in result["data_schema"].schema.items():
+        if str(key) == field:
+            return {option["value"] for option in selector.config["options"]}
+    raise KeyError(field)
+
+
+async def test_options_flow_clearing_fields_clears_data(hass, entry, tablet):
+    await _set(hass, {"user_id": tablet.id, "hidden_panels": ["history"]})
+    result = await _layout_form(hass, entry, tablet.id)
+    # An emptied multi-value field is left out of the submitted data.
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"default_panel": SYSTEM_DEFAULT}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert await _get(hass, tablet.id) == {
+        "default_panel": None,
+        "panel_order": [],
+        "hidden_panels": [],
+    }
+
+
+async def test_options_flow_panel_choices(hass, entry, tablet, hass_admin_user):
+    from homeassistant.components.frontend import async_register_built_in_panel
+
+    async_register_built_in_panel(
+        hass,
+        "lovelace",
+        "Admin only",
+        frontend_url_path="admin-only",
+        require_admin=True,
+    )
+    async_register_built_in_panel(
+        hass,
+        "lovelace",
+        "Off sidebar",
+        frontend_url_path="off-sidebar",
+        show_in_sidebar=False,
+    )
+    async_register_built_in_panel(hass, "lovelace", "Kiosk", frontend_url_path="kiosk")
+
+    result = await _layout_form(hass, entry, tablet.id)
+    default_options = _options(result, "default_panel")
+    hidden_options = _options(result, "hidden_panels")
+    assert {"kiosk", "off-sidebar"} <= default_options
+    assert "admin-only" not in default_options
+    assert "kiosk" in hidden_options
+    assert "off-sidebar" not in hidden_options
+    assert "admin-only" not in hidden_options
+
+    result = await _layout_form(hass, entry, hass_admin_user.id)
+    assert "admin-only" in _options(result, "default_panel")
+    assert "admin-only" in _options(result, "hidden_panels")

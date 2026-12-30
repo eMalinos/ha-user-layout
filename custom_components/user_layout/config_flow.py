@@ -36,6 +36,13 @@ from . import (
 SYSTEM_DEFAULT = "__system_default__"
 
 
+def _option(panel: Any) -> SelectOptionDict:
+    return SelectOptionDict(
+        value=panel.frontend_url_path,
+        label=panel.sidebar_title or panel.frontend_url_path,
+    )
+
+
 class UserLayoutConfigFlow(ConfigFlow, domain=DOMAIN):
     """Create the single User Layout entry (single_config_entry in manifest)."""
 
@@ -63,6 +70,7 @@ class UserLayoutOptionsFlow(OptionsFlow):
 
     _user_id: str
     _user_name: str
+    _user_is_admin: bool
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -71,6 +79,7 @@ class UserLayoutOptionsFlow(OptionsFlow):
             self._user_id = user_input[ATTR_USER_ID]
             user = await self.hass.auth.async_get_user(self._user_id)
             self._user_name = user.name if user and user.name else self._user_id
+            self._user_is_admin = bool(user and user.is_admin)
             return await self.async_step_layout()
         users = [
             SelectOptionDict(value=user.id, label=user.name or user.id)
@@ -113,10 +122,15 @@ class UserLayoutOptionsFlow(OptionsFlow):
             return self.async_create_entry(data={})
 
         layout = await async_get_layout(self.hass, self._user_id)
-        panels = [
-            SelectOptionDict(value=url_path, label=panel.sidebar_title or url_path)
-            for url_path, panel in self.hass.data.get(DATA_PANELS, {}).items()
-            if panel.sidebar_title
+        # Only panels the user can open; admin-only panels only for admins.
+        user_panels = [
+            panel
+            for panel in self.hass.data.get(DATA_PANELS, {}).values()
+            if panel.sidebar_title and (self._user_is_admin or not panel.require_admin)
+        ]
+        panels = [_option(panel) for panel in user_panels]
+        sidebar_panels = [
+            _option(panel) for panel in user_panels if panel.show_in_sidebar
         ]
         return self.async_show_form(
             step_id="layout",
@@ -138,18 +152,22 @@ class UserLayoutOptionsFlow(OptionsFlow):
                             translation_key="default_panel",
                         )
                     ),
+                    # suggested_value, not default: an emptied field must
+                    # clear the stored value instead of restoring it.
                     vol.Optional(
-                        ATTR_HIDDEN_PANELS, default=layout[ATTR_HIDDEN_PANELS]
+                        ATTR_HIDDEN_PANELS,
+                        description={"suggested_value": layout[ATTR_HIDDEN_PANELS]},
                     ): SelectSelector(
                         SelectSelectorConfig(
-                            options=panels,
+                            options=sidebar_panels,
                             multiple=True,
                             custom_value=True,
                             mode=SelectSelectorMode.DROPDOWN,
                         )
                     ),
                     vol.Optional(
-                        ATTR_PANEL_ORDER, default=layout[ATTR_PANEL_ORDER]
+                        ATTR_PANEL_ORDER,
+                        description={"suggested_value": layout[ATTR_PANEL_ORDER]},
                     ): TextSelector(TextSelectorConfig(multiple=True)),
                 }
             ),
