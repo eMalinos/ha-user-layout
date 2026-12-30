@@ -1,0 +1,28 @@
+set:
+  fields:
+    user_id:
+      required: true
+      example: "9a1f0c2d4b8e4f6a8c3d2e1f0a9b8c7d"
+      selector:
+        text:
+    default_panel:
+      example: "dashboard-tablet"
+      selector:
+        text:
+    panel_order:
+      example: ["dashboard-tablet", "energy", "map"]
+      selector:
+        text:
+          multiple: true
+    hidden_panels:
+      example: ["logbook", "history"]
+      selector:
+        text:
+          multiple: true
+get:
+  fields:
+    user_id:
+      required: true
+      example: "9a1f0c2d4b8e4f6a8c3d2e1f0a9b8c7d"
+      selector:
+        text:

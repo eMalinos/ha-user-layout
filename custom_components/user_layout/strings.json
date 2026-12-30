@@ -1,0 +1,82 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Adds the services and the options dialog for setting other users' default dashboard and sidebar."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "User Layout is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Choose a user",
+        "data": {
+          "user_id": "User"
+        }
+      },
+      "layout": {
+        "title": "Layout for {user}",
+        "description": "Takes effect in the user's open browsers right away.",
+        "data": {
+          "default_panel": "Default dashboard",
+          "hidden_panels": "Hidden sidebar items",
+          "panel_order": "Sidebar order"
+        },
+        "data_description": {
+          "default_panel": "Opens when the user goes to Home Assistant. System default follows the setting for all users.",
+          "hidden_panels": "Items not shown in the user's sidebar.",
+          "panel_order": "URL paths (for example energy or dashboard-tablet) from the top; items not listed follow."
+        }
+      }
+    }
+  },
+  "selector": {
+    "default_panel": {
+      "options": {
+        "__system_default__": "System default"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_user": {
+      "message": "User {user_id} does not exist or is a system user."
+    }
+  },
+  "services": {
+    "set": {
+      "name": "Set user layout",
+      "description": "Sets another user's default dashboard and sidebar. Fields left out stay unchanged. Admin only.",
+      "fields": {
+        "user_id": {
+          "name": "User ID",
+          "description": "ID of the user to change."
+        },
+        "default_panel": {
+          "name": "Default dashboard",
+          "description": "URL path of the dashboard or panel to open by default. Empty removes the choice and the system default applies."
+        },
+        "panel_order": {
+          "name": "Sidebar order",
+          "description": "URL paths of sidebar items from the top. Items not listed follow."
+        },
+        "hidden_panels": {
+          "name": "Hidden sidebar items",
+          "description": "URL paths of sidebar items to hide."
+        }
+      }
+    },
+    "get": {
+      "name": "Get user layout",
+      "description": "Returns another user's default dashboard and sidebar. Admin only.",
+      "fields": {
+        "user_id": {
+          "name": "User ID",
+          "description": "ID of the user to read."
+        }
+      }
+    }
+  }
+}

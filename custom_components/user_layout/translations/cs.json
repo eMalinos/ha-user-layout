@@ -1,0 +1,82 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Přidá služby a dialog možností pro nastavení výchozího dashboardu a postranního panelu jiným uživatelům."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "User Layout je už nastavený."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vyberte uživatele",
+        "data": {
+          "user_id": "Uživatel"
+        }
+      },
+      "layout": {
+        "title": "Rozvržení pro {user}",
+        "description": "Projeví se hned v otevřených prohlížečích uživatele.",
+        "data": {
+          "default_panel": "Výchozí dashboard",
+          "hidden_panels": "Skryté položky postranního panelu",
+          "panel_order": "Pořadí v postranním panelu"
+        },
+        "data_description": {
+          "default_panel": "Otevře se, když uživatel přejde do Home Assistantu. Systémový výchozí se řídí nastavením pro všechny uživatele.",
+          "hidden_panels": "Položky, které se v postranním panelu uživatele nezobrazí.",
+          "panel_order": "URL cesty (např. energy nebo dashboard-tablet) odshora; neuvedené položky následují."
+        }
+      }
+    }
+  },
+  "selector": {
+    "default_panel": {
+      "options": {
+        "__system_default__": "Systémový výchozí"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_user": {
+      "message": "Uživatel {user_id} neexistuje nebo je systémový."
+    }
+  },
+  "services": {
+    "set": {
+      "name": "Nastavit rozvržení uživatele",
+      "description": "Nastaví jinému uživateli výchozí dashboard a postranní panel. Neuvedená pole se nemění. Jen pro správce.",
+      "fields": {
+        "user_id": {
+          "name": "ID uživatele",
+          "description": "ID uživatele, kterého měníte."
+        },
+        "default_panel": {
+          "name": "Výchozí dashboard",
+          "description": "URL cesta dashboardu nebo panelu, který se otevře jako výchozí. Prázdná hodnota volbu odebere a platí systémový výchozí."
+        },
+        "panel_order": {
+          "name": "Pořadí v postranním panelu",
+          "description": "URL cesty položek postranního panelu odshora. Neuvedené položky následují."
+        },
+        "hidden_panels": {
+          "name": "Skryté položky postranního panelu",
+          "description": "URL cesty položek postranního panelu, které se skryjí."
+        }
+      }
+    },
+    "get": {
+      "name": "Načíst rozvržení uživatele",
+      "description": "Vrátí výchozí dashboard a postranní panel jiného uživatele. Jen pro správce.",
+      "fields": {
+        "user_id": {
+          "name": "ID uživatele",
+          "description": "ID uživatele, kterého čtete."
+        }
+      }
+    }
+  }
+}
